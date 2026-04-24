@@ -1,65 +1,138 @@
 @startuml
 skinparam componentStyle rectangle
+skinparam shadowing false
 title Diagrama de Despliegue - SIPAC (MVC)
 
-node "Cliente Web" as Client {
-  component "Navegador" as Browser
+' ==========================================
+' CAPA DE PRESENTACIÓN (Clientes)
+' ==========================================
+node "Dispositivos Cliente (RNF03)" as Client {
+  component "Navegador Web\n(Chrome/Firefox/Edge/Safari)" as Browser
+  component "Móvil/Tablet\n(Responsive)" as Mobile
 }
 
-node "Servidor de Aplicación" as AppServer {
-  component "Controladores MVC" as Controllers
-  component "Modelo de Negocio" as Model
-  component "Vistas/Plantillas" as Views
-  component "SIPAC-API" as API
+' ==========================================
+' CAPA DE APLICACIÓN
+' ==========================================
+node "Servidor de Aplicación - MVC" as AppServer {
+  
+  ' Balanceador para alta disponibilidad (RNF05)
+  component "Balanceador de Carga" as LoadBalancer
+  
+  node "Nodo Aplicación 1" as Node1 {
+    component "Controladores MVC" as Controllers
+    component "Modelo de Negocio" as Model
+    component "Vistas/Plantillas" as Views
+  }
+  
+  node "Nodo Aplicación 2" as Node2 {
+    component "Controladores MVC" as Controllers2
+    component "Modelo de Negocio" as Model2
+    component "Vistas/Plantillas" as Views2
+  }
+  
+  ' Componentes especializados
+  component "Autenticación y Autorización\n(RF01, RF02, RNF01)" as AuthService
+  
+  component "Motor de Reportes\n(RF20, RF21, RF22)" as ReportEngine {
+    component "Generador PDF"
+    component "Exportador Excel"
+  }
+  
+  component "Servicio de Notificaciones\n(RF18, RF19)" as NotifService {
+    component "Email Service"
+    component "Recordatorios Automáticos"
+  }
+  
+  component "Validador de Archivos\n(RF11, RNF08)" as ValidatorService {
+    component "Validación de Formatos"
+    component "Validación de Estructura"
+  }
+  
+  component "API REST Interna" as API
 }
 
+' ==========================================
+' CAPA DE DATOS
+' ==========================================
 node "Servidor de Base de Datos" as DBServer {
-  database "PostgreSQL" as PostgreSQL
-  component "Triggers Auditoría" as Triggers
+  database "PostgreSQL\n(Principal)" as PostgreSQL
+  
+  component "Triggers de Auditoría\n(RF23, RNF06)" as Triggers
+  
+  database "Caché Redis\n(RNF02, RF24)" as Cache {
+    note right: Dashboards y consultas frecuentes
+  }
 }
 
-node "Almacenamiento" as Storage {
-  folder "Documentos GF/GC" as DocsFolder
+' ==========================================
+' ALMACENAMIENTO
+' ==========================================
+node " Almacenamiento de Documentos" as Storage {
+  folder " Soportes GF/GC\n(RF08)" as DocsGF
+  folder " Informes Mensuales\n(RF10)" as Informes
+  folder " Portafolios y Evidencias\n(RF12)" as Portafolios
+  folder " Documentos Temporales" as TempDocs
 }
 
-Browser -[#blue]-> Controllers : HTTP/HTTPS
-Controllers -[#green]-> Model : Invoca lógica
-Controllers -[#green]-> Views : Inyecta datos
-Model -[#orange]-> API : ORM
-API -[#red]-> PostgreSQL : JDBC
-PostgreSQL -[#purple]-> Triggers : Triggers
-Model -[#teal]-> DocsFolder : Archivos
+' ==========================================
+' CONEXIONES - CAPA DE PRESENTACIÓN
+' ==========================================
+Browser -[#blue]-> LoadBalancer : HTTPS (443)\nRNF03, RNF04
+Mobile -[#blue]-> LoadBalancer : HTTPS (443)\nResponsive
 
-note right of DocsFolder
-  Rutas almacenadas en:
-  - cuentas_cobro.ruta_archivo_gf
-  - cuentas_cobro.ruta_archivo_gc
-  - documentos_*.ruta
-end note
+' ==========================================
+' CONEXIONES - BALANCEO DE CARGA
+' ==========================================
+LoadBalancer -[#green]-> Node1 : Distribución de carga\nRNF05 (99% uptime)
+LoadBalancer -[#green]-> Node2 : Failover automático
 
-note left of Client
-  Usuario final accede
-  vía navegador web
-end note
+' ==========================================
+' CONEXIONES - MVC INTERNO
+' ==========================================
+Controllers -[#orange]-> Model : Invoca lógica de negocio
+Controllers -[#orange]-> Views : Renderiza vistas
+Controllers -[#teal]-> AuthService : Valida sesión\nRF01, RF02
 
-note right of AppServer
-  Servidor MVC
-end note
+' ==========================================
+' CONEXIONES - SERVICIOS ESPECIALIZADOS
+' ==========================================
+Model -[#purple]-> ReportEngine : Genera reportes\nRF20, RF21, RF22
+Model -[#pink]-> NotifService : Envía notificaciones\nRF18, RF19
+Model -[#brown]-> ValidatorService : Valida archivos\nRF11, RNF08
+Model -[#teal]-> API : Persistencia de datos
 
-note right of DBServer
-  PostgreSQL 12+
-  con triggers de
-  auditoría
-end note
+' ==========================================
+' CONEXIONES - BASE DE DATOS
+' ==========================================
+API -[#red]-> PostgreSQL : JDBC/ORM\nConsultas y transacciones
+PostgreSQL -[#magenta]-> Triggers : Auditoría automática\nRF23, RNF06
+API -[#cyan]-> Cache : Lectura rápida\nRNF02 (<3s)
 
+' ==========================================
+' CONEXIONES - ALMACENAMIENTO
+' ==========================================
+ValidatorService -[#darkgreen]-> DocsGF : Almacena soportes validados\nRF08
+ValidatorService -[#darkgreen]-> Informes : Guarda informes GF/GC\nRF10
+Model -[#darkgreen]-> Portafolios : Evidencias del instructor\nRF12
+Model -[#darkgreen]-> TempDocs : Archivos temporales
+
+' ==========================================
+' LEYENDA DE COLORES
+' ==========================================
 legend right
-  |= Color |= Conexión |
-  | <Azul>  | Cliente-Servidor |
-  | <Verde> | Interno MVC |
-  | <Naranja> | Modelo-API |
-  | <Rojo>   | API-BD |
-  | <Morado> | Triggers BD |
-  | <Turquesa>  | Archivos |
+  |= Color |= Tipo de Conexión |
+  | Azul | Cliente-Servidor (HTTPS) |
+  | Verde | Balanceo de carga |
+  | Naranja | Flujo MVC interno |
+  | Turquesa  | Autenticación y API |
+  | Morado | Generación de reportes |
+  | Rosa  | Servicio de notificaciones |
+  | Cafe | Validación de archivos |
+  | Rojo | Conexión a BD principal |
+  | Magenta | Triggers de auditoría |
+  | Cian | Caché (Redis) |
+  | Verde oscuro | Almacenamiento de archivos |
 endlegend
 
 @enduml
