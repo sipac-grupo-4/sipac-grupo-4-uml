@@ -1,0 +1,111 @@
+@startuml
+title Diagrama de Actividades - Gestion de Cuentas de Cobro (SIPAC)
+
+skinparam activity {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+
+start
+
+:Instructor accede al sistema;
+:Autenticacion (RF01, RF02);
+
+if (Credenciales validas?) then (no)
+  :Mostrar error de autenticacion;
+  stop
+else (si)
+  :Mostrar dashboard con periodos disponibles (RF24);
+endif
+
+:Instructor selecciona periodo academico;
+
+if (Periodo permite entregas? (RF17)) then (no)
+  :Mostrar mensaje "Plazo de entrega vencido";
+  :Registrar intento en auditoria (RF23);
+  stop
+else (si)
+  :Mostrar formulario de creacion de cuenta (RF07);
+endif
+
+:Instructor ingresa datos de la cuenta;
+:Instructor adjunta soportes GF y GC (RF08);
+
+fork
+  :Validar formatos de archivos (RF11);
+  if (Formatos validos?) then (no)
+    :Mostrar error "Formato no permitido";
+    :Solicitar re-subida de archivos;
+    detach
+  else (si)
+    :Validar estructura de archivos (RF11);
+  endif
+fork again
+  :Verificar fechas limite configuradas (RF16);
+  if (Dentro de fecha limite?) then (no)
+    :Bloquear entrega automaticamente (RF17);
+    :Notificar al instructor (RF18);
+    detach
+  else (si)
+    :Continuar con registro;
+  endif
+end fork
+
+:Guardar cuenta de cobro en base de datos;
+:Registrar accion en auditoria (RF23);
+:Actualizar estado a "Pendiente de revision";
+:Enviar notificacion al coordinador (RF18);
+
+:Coordinador recibe notificacion de nueva cuenta;
+:Coordinador accede a lista de cuentas pendientes;
+:Coordinador revisa detalles y soportes adjuntos;
+
+if (Cuenta cumple requisitos?) then (Si - Aprobar)
+  :Coordinador marca cuenta como "Aprobada" (RF09);
+  :Actualizar estado en base de datos;
+  :Generar registro de aprobacion en historial (RF23);
+  :Enviar notificacion de aprobacion al instructor (RF18);
+  :Incluir cuenta en reporte de pagos (RF20);
+  
+else (No - Rechazar)
+  :Coordinador ingresa observaciones de rechazo (RF14);
+  
+  if (Observaciones completas?) then (no)
+    :Solicitar completar observaciones;
+    detach
+  else (si)
+    :Marcar cuenta como "Rechazada" (RF09);
+    :Guardar observaciones en base de datos;
+    :Registrar rechazo en auditoria (RF23);
+    :Enviar notificacion de rechazo al instructor (RF18);
+    
+    :Instructor recibe notificacion de rechazo;
+    :Instructor revisa observaciones;
+    
+    if (Desea corregir y reenviar? (RF15)) then (Si)
+      :Instructor realiza correcciones;
+      :Generar nueva version del documento (RF15);
+      :Re-subir soportes corregidos;
+      :Volver a validacion de formatos (RF11);
+      -> Validar formatos de archivos (RF11)
+    else (No)
+      :Cerrar proceso de cuenta rechazada;
+      :Registrar cierre en auditoria (RF23);
+      stop
+    endif
+  endif
+endif
+
+:Actualizacion de dashboard en tiempo real (RF24);
+:Generar reportes consolidados si se solicita (RF20, RF21);
+
+if (Exportar reporte? (RF22)) then (Si)
+  :Generar archivo PDF o Excel;
+  :Entregar archivo al usuario;
+endif
+
+:Fin del proceso;
+stop
+
+@enduml
