@@ -1,0 +1,55 @@
+@startuml
+title Flujo 2: Revisión y Aprobación de Cuenta (Coordinador)
+
+actor "Coordinador" as Coord
+participant "ControladorCuentaCobro" as Ctrl
+participant "ServicioCuentaCobro" as Service
+participant "ServicioNotificaciones" as Notify
+database "BaseDeDatos" as DB
+
+== Revisión ==
+Coord -> Ctrl : listarCuentasPendientes()
+Ctrl -> Service : obtenerCuentasPendientes()
+Service -> DB : SELECT * WHERE estado = 'Pendiente'
+DB --> Service : listaCuentas
+Service --> Ctrl : lista
+Ctrl --> Coord : mostrarLista()
+
+Coord -> Ctrl : verDetalle(cuentaId)
+Ctrl -> Service : obtenerDetalleConSoportes(cuentaId)
+Service -> DB : SELECT detalles + joins soportes
+DB --> Service : datosCompletos
+Service --> Ctrl : datos
+Ctrl --> Coord : mostrarFormularioRevision()
+
+== Decisión: Aprobar o Rechazar (RF09, RF14) ==
+Coord -> Ctrl : decidirAprobacion(cuentaId, accion, observaciones)
+
+alt Accion = APROBAR
+    Ctrl -> Service : aprobarCuenta(cuentaId)
+    Service -> DB : UPDATE estado = 'Aprobada'
+    
+    Service -> Notify : enviarNotificacion(coordinador, "Cuenta Aprobada")
+    Notify --> Service : ok
+    
+    Service --> Ctrl : exito
+    Ctrl --> Coord : exito "Cuenta aprobada y notificada"
+
+else Accion = RECHAZAR (Requiere Observación - RF14)
+    Ctrl -> Service : rechazarCuenta(cuentaId, observaciones)
+    
+    alt Observacion Vacia
+        Ctrl --> Coord : error "Debe incluir observaciones para rechazar"
+    else Observacion Presente
+        Service -> DB : UPDATE estado = 'Rechazada'
+        Service -> DB : INSERT INTO observaciones(texto)
+        
+        Service -> Notify : enviarNotificacion(instructor, "Cuenta Rechazada")
+        Notify --> Service : ok
+        
+        Service --> Ctrl : exito
+        Ctrl --> Coord : exito "Cuenta rechazada"
+    end
+end
+
+@enduml
