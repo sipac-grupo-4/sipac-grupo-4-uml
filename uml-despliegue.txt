@@ -1,0 +1,65 @@
+@startuml
+skinparam componentStyle rectangle
+title Diagrama de Despliegue - SIPAC (MVC)
+
+node "Cliente Web" as Client {
+  component "Navegador" as Browser
+}
+
+node "Servidor de Aplicación" as AppServer {
+  component "Controladores MVC" as Controllers
+  component "Modelo de Negocio" as Model
+  component "Vistas/Plantillas" as Views
+  component "SIPAC-API" as API
+}
+
+node "Servidor de Base de Datos" as DBServer {
+  database "PostgreSQL" as PostgreSQL
+  component "Triggers Auditoría" as Triggers
+}
+
+node "Almacenamiento" as Storage {
+  folder "Documentos GF/GC" as DocsFolder
+}
+
+Browser -[#blue]-> Controllers : HTTP/HTTPS
+Controllers -[#green]-> Model : Invoca lógica
+Controllers -[#green]-> Views : Inyecta datos
+Model -[#orange]-> API : ORM
+API -[#red]-> PostgreSQL : JDBC
+PostgreSQL -[#purple]-> Triggers : Triggers
+Model -[#teal]-> DocsFolder : Archivos
+
+note right of DocsFolder
+  Rutas almacenadas en:
+  - cuentas_cobro.ruta_archivo_gf
+  - cuentas_cobro.ruta_archivo_gc
+  - documentos_*.ruta
+end note
+
+note left of Client
+  Usuario final accede
+  vía navegador web
+end note
+
+note right of AppServer
+  Servidor MVC
+end note
+
+note right of DBServer
+  PostgreSQL 12+
+  con triggers de
+  auditoría
+end note
+
+legend right
+  |= Color |= Conexión |
+  | <Azul>  | Cliente-Servidor |
+  | <Verde> | Interno MVC |
+  | <Naranja> | Modelo-API |
+  | <Rojo>   | API-BD |
+  | <Morado> | Triggers BD |
+  | <Turquesa>  | Archivos |
+endlegend
+
+@enduml
