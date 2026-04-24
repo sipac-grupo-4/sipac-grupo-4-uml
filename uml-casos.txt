@@ -1,0 +1,94 @@
+@startuml
+left to right direction
+
+actor "Instructor" as Instructor
+actor "Coordinador" as Coordinador
+actor "Administrador" as Admin
+actor "Sistema" as Sistema
+
+rectangle "Seguridad y Usuarios" {
+  usecase "Registrar Usuarios" as UC_Users
+  usecase "Gestionar Roles y Permisos" as UC_Roles
+  usecase "Iniciar Sesion" as UC_Login
+}
+
+rectangle "Estructura Academica" {
+  usecase "Gestionar Fichas" as UC_Fichas
+  usecase "Gestionar Competencias" as UC_Competencias
+  usecase "Asignar Instructores a Coordinador o Ficha" as UC_Asignaciones
+}
+
+rectangle "Cuentas de Cobro" {
+  usecase "Crear Cuenta de Cobro Mensual" as UC_CuentaCobro
+  usecase "Adjuntar Soportes GF/GC" as UC_Soportes
+  usecase "Revisar y Aprobar Cuenta" as UC_AprobarCuenta
+  usecase "Rechazar con Observaciones" as UC_Rechazar
+}
+
+rectangle "Nucleo: Informes y Portafolios" {
+  usecase "Cargar Informe Mensual GF/GC" as UC_Informe
+  usecase "Gestionar Portafolio y Evidencias" as UC_Portafolio
+  usecase "Controlar Estados" as UC_Estados
+  usecase "Registrar Observaciones" as UC_Observaciones
+  usecase "Gestionar Correcciones y Versiones" as UC_Versiones
+}
+
+rectangle "Apoyo Operativo y Reportes" {
+  usecase "Configurar Fechas Limite" as UC_Fechas
+  usecase "Bloqueo Automatico de Entregas" as UC_Bloqueo
+  usecase "Enviar Notificaciones y Recordatorios" as UC_Notif
+  usecase "Ver Dashboard y Aplicar Filtros" as UC_Dashboard
+  usecase "Exportar Reportes a PDF/Excel" as UC_Exportar
+  usecase "Auditar Historial de Acciones" as UC_Auditoria
+}
+
+' ==========================================================
+' RELACIONES ACTOR - CASOS DE USO
+' ==========================================================
+
+Admin --> UC_Login
+Admin --> UC_Users
+Admin --> UC_Roles
+
+Coordinador --> UC_Login
+Coordinador --> UC_Fichas
+Coordinador --> UC_Competencias
+Coordinador --> UC_Asignaciones
+Coordinador --> UC_Fechas
+Coordinador --> UC_AprobarCuenta
+Coordinador --> UC_Rechazar
+Coordinador --> UC_Dashboard
+Coordinador --> UC_Exportar
+
+Instructor --> UC_Login
+Instructor --> UC_CuentaCobro
+Instructor --> UC_Soportes
+Instructor --> UC_Portafolio
+Instructor --> UC_Informe
+Instructor --> UC_Estados
+Instructor --> UC_Observaciones
+
+Sistema --> UC_Bloqueo : Bloquea entregas fuera de plazo (RF17)
+Sistema --> UC_Notif : Dispara recordatorios automaticos (RF19)
+Sistema --> UC_Auditoria : Registra trazabilidad automatica (RF23)
+
+' ==========================================================
+' RELACIONES ENTRE CASOS DE USO
+' ==========================================================
+
+UC_CuentaCobro ..> UC_Soportes : <<include>>
+UC_AprobarCuenta ..> UC_Estados : <<include>>
+UC_Informe ..> UC_Soportes : <<include>>
+
+UC_Rechazar ..> UC_Observaciones : <<extend>>
+UC_Versiones ..> UC_Observaciones : <<extend>>
+UC_CuentaCobro ..> UC_Fechas : <<extend>> (Valida plazo de entrega)
+UC_Informe ..> UC_Fechas : <<extend>> (Valida plazo de entrega)
+
+note bottom of Sistema
+  El actor Sistema representa procesos
+  automaticos: bloqueos por fecha, 
+  recordatorios y logs de auditoria.
+end note
+
+@enduml
