@@ -1,0 +1,158 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+abstract class BaseEntity {
+  - id: Long
+  - createdAt: DateTime
+  - updatedAt: DateTime
+  - deletedAt: DateTime?
+}
+
+class Rol {
+  + nombre: String
+  + descripcion: String?
+}
+
+class Estado {
+  + nombre: String
+}
+
+class TipoAsignacion {
+  + tipo: String
+}
+
+class TipoDocumento {
+  + nombre: String
+}
+
+class Usuario {
+  - contrasenaHash: String
+  + primerNombre: String
+  + email: String
+  + validarCredenciales(plain: String): Boolean
+  + cambiarContrasena(nueva: String): void
+}
+
+class Ficha {
+  + nombre: String
+  + codigo: String
+  + asignarInstructor(inst: Usuario): void
+  + obtenerInstructores(): List<Usuario>
+}
+
+class Periodo {
+  + nombre: String?
+  + fechaInicio: Date
+  + fechaFin: Date
+  + estaVigente(fecha: Date): Boolean
+}
+
+class Asignacion {
+  + registrar(): void
+  + cambiarTipo(nuevoTipo: TipoAsignacion): void
+}
+
+class CuentaCobro {
+  + fecha: DateTime
+  + rutaArchivoGF: String?
+  + rutaArchivoGC: String?
+  + observaciones: String?
+  + marcarComoProcesada(): void
+}
+
+class Portafolio {
+  + agregarDocumento(doc: DocumentoPortafolio): void
+}
+
+class FechaLimite {
+  + fecha: DateTime
+  + estaVencida(): Boolean
+}
+
+class Notificacion {
+  + mensaje: String?
+  + fecha: DateTime?
+  + leida: Boolean
+  + marcarComoLeida(): void
+}
+
+class DocumentoCuentaCobro {
+  + ruta: String
+}
+
+class DocumentoPortafolio {
+  + ruta: String
+}
+
+' Herencia - Gris
+BaseEntity <|-[#gray] Rol
+BaseEntity <|-[#gray] Estado
+BaseEntity <|-[#gray] TipoAsignacion
+BaseEntity <|-[#gray] TipoDocumento
+BaseEntity <|-[#gray] Usuario
+BaseEntity <|-[#gray] Ficha
+BaseEntity <|-[#gray] Periodo
+BaseEntity <|-[#gray] Asignacion
+BaseEntity <|-[#gray] CuentaCobro
+BaseEntity <|-[#gray] Portafolio
+BaseEntity <|-[#gray] FechaLimite
+BaseEntity <|-[#gray] Notificacion
+BaseEntity <|-[#gray] DocumentoCuentaCobro
+BaseEntity <|-[#gray] DocumentoPortafolio
+
+' Relaciones de Usuario - Azul
+Usuario -[#blue]-> Rol : tiene
+Usuario -[#blue]-> Estado : estado
+
+' Relaciones de Estado - Verde
+Ficha -[#green]-> Estado : estado
+Periodo -[#green]-> Estado : estado
+CuentaCobro -[#green]-> Estado : estado
+Portafolio -[#green]-> Estado : estado
+
+' Relación Many-to-Many - Morado
+Usuario -[#purple]-> Ficha : instruye
+
+' Relaciones de Asignación - Naranja
+Asignacion -[#orange]-> Usuario : sobre
+Asignacion -[#orange]-> Ficha : afecta
+Asignacion -[#orange]-> TipoAsignacion : de_tipo
+
+' Relaciones de CuentaCobro - Rojo
+CuentaCobro -[#red]-> Usuario : emitida_por
+CuentaCobro -[#red]-> Periodo : corresponde_a
+CuentaCobro -[#red]-> DocumentoCuentaCobro : contiene
+
+' Relaciones de Portafolio - Cyan
+Portafolio -[#teal]-> Usuario : creado_por
+Portafolio -[#teal]-> Ficha : de_ficha
+Portafolio -[#teal]-> Periodo : de_periodo
+Portafolio -[#teal]-> DocumentoPortafolio : contiene
+
+' Relaciones de FechaLimite - Marrón
+FechaLimite -[#brown]-> Periodo : para
+FechaLimite -[#brown]-> TipoDocumento : aplica_a
+
+' Relaciones de Notificacion - Rosa
+Notificacion -[#pink]-> Usuario : dirigida_a
+
+' Relaciones de Documentos - Azul Oscuro
+DocumentoCuentaCobro -[#navy]-> TipoDocumento : tipo
+DocumentoPortafolio -[#navy]-> TipoDocumento : tipo
+
+note right of BaseEntity
+  <b>Leyenda de Colores:</b>
+  <Gris> Herencia
+  <Azul> Usuario
+  <Verde> Estados
+  <Morado> Muchos a muchos
+  <Naranja> Asignaciones
+  <Rojo> Cuentas Cobro
+  <Turquesa> Portafolios
+  <Cafe> Fechas Límite
+  <Rosa> Notificaciones
+  <Azul marino> Documentos
+end note
+
+@enduml
