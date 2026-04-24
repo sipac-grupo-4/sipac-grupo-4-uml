@@ -6,24 +6,13 @@ abstract class BaseEntity {
   - id: Long
   - createdAt: DateTime
   - updatedAt: DateTime
-  - deletedAt: DateTime?
 }
 
+' ===== SEGURIDAD Y USUARIOS =====
 class Rol {
   + nombre: String
   + descripcion: String?
-}
-
-class Estado {
-  + nombre: String
-}
-
-class TipoAsignacion {
-  + tipo: String
-}
-
-class TipoDocumento {
-  + nombre: String
+  + permisos: List<String>
 }
 
 class Usuario {
@@ -31,128 +20,194 @@ class Usuario {
   + primerNombre: String
   + email: String
   + validarCredenciales(plain: String): Boolean
-  + cambiarContrasena(nueva: String): void
 }
 
+' Tabla intermedia (RF03)
+class UsuarioRol {
+  + fechaAsignacion: DateTime
+  + activo: Boolean
+}
+
+' Tabla intermedia (RF04)
+class CoordinadorInstructor {
+  + fechaAsignacion: DateTime
+  + tipoAsignacion: String
+}
+
+' ===== ESTRUCTURA ACADÉMICA =====
 class Ficha {
   + nombre: String
   + codigo: String
-  + asignarInstructor(inst: Usuario): void
-  + obtenerInstructores(): List<Usuario>
+  + version: Integer
 }
 
+class Competencia {
+  + nombre: String
+  + codigo: String
+}
+
+' Tabla intermedia (RF06)
+class FichaCompetencia {
+  + fechaAsignacion: DateTime
+  + intensidadHoraria: Integer
+}
+
+' Tabla intermedia (RF04)
+class InstructorFicha {
+  + fechaInicio: DateTime
+  + fechaFin: DateTime?
+  + estado: String
+}
+
+' ===== PERIODOS Y ASIGNACIONES =====
 class Periodo {
-  + nombre: String?
+  + nombre: String
   + fechaInicio: Date
   + fechaFin: Date
-  + estaVigente(fecha: Date): Boolean
 }
 
 class Asignacion {
+  + fechaAsignacion: DateTime
   + registrar(): void
-  + cambiarTipo(nuevoTipo: TipoAsignacion): void
 }
 
+' ===== CUENTAS DE COBRO =====
 class CuentaCobro {
   + fecha: DateTime
-  + rutaArchivoGF: String?
-  + rutaArchivoGC: String?
-  + observaciones: String?
-  + marcarComoProcesada(): void
+  + valorTotal: Decimal?
+  + estadoActual: String
+  + aprobar(): void
+  + rechazar(observacion: String): void
 }
 
-class Portafolio {
-  + agregarDocumento(doc: DocumentoPortafolio): void
-}
-
-class FechaLimite {
-  + fecha: DateTime
-  + estaVencida(): Boolean
-}
-
-class Notificacion {
-  + mensaje: String?
-  + fecha: DateTime?
-  + leida: Boolean
-  + marcarComoLeida(): void
-}
-
-class DocumentoCuentaCobro {
+' Separación explícita por el PDF (RF08)
+class CuentaCobroSoporteGF {
   + ruta: String
+  + nombreArchivo: String
+  + fechaCarga: DateTime
+}
+
+class CuentaCobroSoporteGC {
+  + ruta: String
+  + nombreArchivo: String
+  + fechaCarga: DateTime
+}
+
+' ===== INFORMES (RF10) =====
+class Informe {
+  + tipo: String ' GF o GC
+  + periodo: String
+  + fechaEntrega: DateTime
+  + estado: String
+}
+
+' ===== NÚCLEO DEL SISTEMA =====
+class Portafolio {
+  + titulo: String
+  + estadoActual: String
 }
 
 class DocumentoPortafolio {
   + ruta: String
+  + tipoDocumento: String
+  + version: Integer
 }
 
-' Herencia - Gris
-BaseEntity <|-[#gray] Rol
-BaseEntity <|-[#gray] Estado
-BaseEntity <|-[#gray] TipoAsignacion
-BaseEntity <|-[#gray] TipoDocumento
-BaseEntity <|-[#gray] Usuario
-BaseEntity <|-[#gray] Ficha
-BaseEntity <|-[#gray] Periodo
-BaseEntity <|-[#gray] Asignacion
-BaseEntity <|-[#gray] CuentaCobro
-BaseEntity <|-[#gray] Portafolio
-BaseEntity <|-[#gray] FechaLimite
-BaseEntity <|-[#gray] Notificacion
-BaseEntity <|-[#gray] DocumentoCuentaCobro
-BaseEntity <|-[#gray] DocumentoPortafolio
+class Observacion {
+  + texto: String
+  + fecha: DateTime
+  + tipo: String 
+}
 
-' Relaciones de Usuario - Azul
-Usuario -[#blue]-> Rol : tiene
-Usuario -[#blue]-> Estado : estado
+class HistorialEstado {
+  + fechaCambio: DateTime
+  + estadoAnterior: String
+  + estadoNuevo: String
+  + usuarioResponsable: String
+}
 
-' Relaciones de Estado - Verde
-Ficha -[#green]-> Estado : estado
-Periodo -[#green]-> Estado : estado
-CuentaCobro -[#green]-> Estado : estado
-Portafolio -[#green]-> Estado : estado
+class VersionDocumento {
+  + numeroVersion: Integer
+  + fechaCreacion: DateTime
+  + rutaArchivo: String
+}
 
-' Relación Many-to-Many - Morado
-Usuario -[#purple]-> Ficha : instruye
+' ===== APOYO OPERATIVO =====
+class FechaLimite {
+  + fecha: DateTime
+  + tipoDocumento: String
+}
 
-' Relaciones de Asignación - Naranja
-Asignacion -[#orange]-> Usuario : sobre
-Asignacion -[#orange]-> Ficha : afecta
-Asignacion -[#orange]-> TipoAsignacion : de_tipo
+class Notificacion {
+  + mensaje: String
+  + fecha: DateTime
+  + leida: Boolean
+}
 
-' Relaciones de CuentaCobro - Rojo
-CuentaCobro -[#red]-> Usuario : emitida_por
-CuentaCobro -[#red]-> Periodo : corresponde_a
-CuentaCobro -[#red]-> DocumentoCuentaCobro : contiene
+class Auditoria {
+  + accion: String
+  + entidadAfectada: String
+  + fecha: DateTime
+}
 
-' Relaciones de Portafolio - Cyan
-Portafolio -[#teal]-> Usuario : creado_por
-Portafolio -[#teal]-> Ficha : de_ficha
-Portafolio -[#teal]-> Periodo : de_periodo
-Portafolio -[#teal]-> DocumentoPortafolio : contiene
+' === HERENCIA ===
+BaseEntity <|-[#gray]- Rol
+BaseEntity <|-[#gray]- Usuario
+BaseEntity <|-[#gray]- Ficha
+BaseEntity <|-[#gray]- Competencia
+BaseEntity <|-[#gray]- Periodo
+BaseEntity <|-[#gray]- Asignacion
+BaseEntity <|-[#gray]- CuentaCobro
+BaseEntity <|-[#gray]- CuentaCobroSoporteGF
+BaseEntity <|-[#gray]- CuentaCobroSoporteGC
+BaseEntity <|-[#gray]- Informe
+BaseEntity <|-[#gray]- Portafolio
+BaseEntity <|-[#gray]- DocumentoPortafolio
+BaseEntity <|-[#gray]- Observacion
+BaseEntity <|-[#gray]- HistorialEstado
+BaseEntity <|-[#gray]- VersionDocumento
+BaseEntity <|-[#gray]- FechaLimite
+BaseEntity <|-[#gray]- Notificacion
+BaseEntity <|-[#gray]- Auditoria
+BaseEntity <|-[#gray]- UsuarioRol
+BaseEntity <|-[#gray]- CoordinadorInstructor
+BaseEntity <|-[#gray]- FichaCompetencia
+BaseEntity <|-[#gray]- InstructorFicha
 
-' Relaciones de FechaLimite - Marrón
-FechaLimite -[#brown]-> Periodo : para
-FechaLimite -[#brown]-> TipoDocumento : aplica_a
+' === RELACIONES ===
 
-' Relaciones de Notificacion - Rosa
-Notificacion -[#pink]-> Usuario : dirigida_a
+Usuario "1" -[#blue]-> "*" UsuarioRol : tiene >
+UsuarioRol "*" -[#blue]-> "1" Rol : asigna >
 
-' Relaciones de Documentos - Azul Oscuro
-DocumentoCuentaCobro -[#navy]-> TipoDocumento : tipo
-DocumentoPortafolio -[#navy]-> TipoDocumento : tipo
+Usuario "1" -[#green]-> "*" CoordinadorInstructor : coordina >
+CoordinadorInstructor "1" -[#green]-> "1" Usuario : instructor >
 
-note right of BaseEntity
-  <b>Leyenda de Colores:</b>
-  <Gris> Herencia
-  <Azul> Usuario
-  <Verde> Estados
-  <Morado> Muchos a muchos
-  <Naranja> Asignaciones
-  <Rojo> Cuentas Cobro
-  <Turquesa> Portafolios
-  <Cafe> Fechas Límite
-  <Rosa> Notificaciones
-  <Azul marino> Documentos
-end note
+Ficha "1" -[#teal]-> "*" FichaCompetencia : incluye >
+FichaCompetencia "*" -[#teal]-> "1" Competencia : referencia >
+
+InstructorFicha "*" -[#navy]-> "1" Usuario : instructor >
+InstructorFicha "*" -[#navy]-> "1" Ficha : ficha >
+
+CuentaCobro "1" -[#red]-> "1" Usuario : instructor >
+CuentaCobro "1" -[#red]-> "1" Periodo : periodo >
+CuentaCobro "1" -[#red]-> "*" CuentaCobroSoporteGF : soportesGF >
+CuentaCobro "1" -[#red]-> "*" CuentaCobroSoporteGC : soportesGC >
+
+Informe "1" -[#blue]-> "1" Usuario : responsable >
+Informe "1" -[#blue]-> "1" Periodo : periodo >
+
+Portafolio "1" -[#green]-> "1" Usuario : instructor >
+Portafolio "1" -[#green]-> "1" Ficha : ficha >
+Portafolio "1" -[#green]-> "*" DocumentoPortafolio : documentos >
+
+Portafolio "1" -[#green]-> "*" HistorialEstado : tieneHistorial >
+Portafolio "1" -[#green]-> "*" VersionDocumento : versiones >
+Portafolio "1" -[#green]-> "*" Observacion : observaciones >
+
+FechaLimite "1" --> "1" Periodo : periodo >
+
+Notificacion "1" --> "1" Usuario : destinatario >
+
+Auditoria "1" --> "1?" Usuario : usuario >
 
 @enduml
